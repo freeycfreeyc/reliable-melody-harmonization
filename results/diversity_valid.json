@@ -1,0 +1,62 @@
+{
+  "k": 8,
+  "n": 150,
+  "cut_clash": 0.0,
+  "cut_prior_nll": 0.6894181966781616,
+  "rows": {
+    "ground_truth": {
+      "distinct": NaN,
+      "self_bleu": NaN,
+      "clash_rate": 0.02826672401672402,
+      "PCS": 0.5161702381364358,
+      "prior_nll": 0.4704790000244975,
+      "usable": 0.64,
+      "pair_dist": NaN
+    },
+    "rule": {
+      "distinct": 0.125,
+      "self_bleu": 1.0,
+      "pair_dist": 0.0,
+      "clash_rate": 0.02732366707366707,
+      "PCS": 0.6314663507409147,
+      "prior_nll": 0.3538941530386607,
+      "usable": 0.8
+    },
+    "checkpoints/base_bar/last": {
+      "distinct": 0.9358333333333333,
+      "self_bleu": 0.2551039724434383,
+      "pair_dist": 0.7649296932478877,
+      "clash_rate": 0.0663733662171162,
+      "PCS": 0.3767765815632718,
+      "prior_nll": 0.3802739113406278,
+      "usable": 4.266666666666667
+    },
+    "checkpoints/base_func_co/last": {
+      "distinct": 0.9291666666666667,
+      "self_bleu": 0.2559248761767716,
+      "pair_dist": 0.7487836103593417,
+      "clash_rate": 0.06571776603026604,
+      "PCS": 0.36548340568694326,
+      "prior_nll": 0.3841981197008863,
+      "usable": 4.126666666666667
+    },
+    "checkpoints/ft_func/last": {
+      "distinct": 0.9508333333333333,
+      "self_bleu": 0.18715257980107117,
+      "pair_dist": 0.7698590285429319,
+      "clash_rate": 0.06797465728715729,
+      "PCS": 0.3625315746395916,
+      "prior_nll": 0.3591427609293411,
+      "usable": 4.3
+    },
+    "checkpoints/base_func_hint/last": {
+      "distinct": 0.8908333333333334,
+      "self_bleu": 0.3455871034371662,
+      "pair_dist": 0.693718689846778,
+      "clash_rate": 0.048626323907573925,
+      "PCS": 0.45606859806974803,
+      "prior_nll": 0.4302806696932142,
+      "usable": 4.266666666666667
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Python 3.13 기준 (맥북에서 검증, 2026-10-01)
+# 데스크탑(CUDA)에서는 torch를 먼저 PyTorch 공식 안내(https://pytorch.org/get-started/locally/)대로
+# CUDA 빌드로 설치한 뒤 `pip install -r requirements.txt`를 실행할 것.
+torch==2.14.1
+transformers==5.18.0
+pretty_midi==0.2.11.post0
+numpy==2.5.3
+tqdm==4.70.1
+pytest==9.1.1

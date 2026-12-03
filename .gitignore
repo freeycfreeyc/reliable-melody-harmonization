@@ -1,0 +1,27 @@
+# 데이터·산출물 (라이선스/용량 문제로 커밋하지 않음)
+data/raw/
+data/processed/
+checkpoints/
+outputs/*
+# 청취용 MIDI는 기계 간 공유를 위해 커밋한다 (작고, 들어야 평가가 된다)
+!outputs/midi/
+*.pt
+*.bin
+*.safetensors
+wandb/
+runs/
+
+# 강의자료 (저작권)
+참고자료/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / 편집기
+.DS_Store
+~$*.docx
+.vscode/
