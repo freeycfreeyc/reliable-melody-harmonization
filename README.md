@@ -1,28 +1,49 @@
 # Reliable Melody Harmonization
 
-A small Transformer that generates chord progressions for a given melody, and an evaluation suite that asks whether those progressions can be **trusted**: do they avoid clashing with the melody, follow the requested condition, stay diverse, and remain consistent across a song?
+**Melody-conditioned chord generation with a small Transformer, plus an evaluation suite that checks whether the output can be trusted.**
+
+The suite asks four questions of each generated progression. Does it avoid clashing with the melody? Does it follow the requested condition? Does it offer several good options? Does it stay consistent across a song?
 
 Individual project for the Generative AI course (Fall 2026, Reliable Generative AI track), Chonnam National University.
 
-> **Status:** model training, constrained decoding, reranking, and the evaluation suite are done. The conflict-penalty loss, multi-seed runs, and the one-time final test evaluation remain. All numbers below are from the **validation split**; the test split is frozen.
+## Highlights (validation split)
+
+- **More usable options per melody.** The model gives **4.37 [4.02, 4.72]** distinct, in-range progressions per melody. A deterministic rule-based harmonizer gives 0.83 [0.76, 0.90].
+- **Song-level consistency at ground-truth level.** With long-context training, the same melody gets the same chords within a 32-bar song: `repeat_cons` **0.636 [0.545, 0.729]**, against 0.635 [0.527, 0.755] for the original songs.
+- **Responds to the tension condition.** The High-vs-Low tension gap is **0.441** (ground truth 0.488), against 0.005 for the rule-based baseline.
+
+## Motivation
+
+When composing, picking chords that fit a melody is often the slow step. A useful assistant should do more than return one "correct" answer. It should propose several progressions that do not clash with the melody, respond to a request such as "more tension", and keep the harmony consistent when a phrase returns. This project builds such a model and an evaluation suite that measures each of those properties.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    M["Melody<br/>monophonic, transposed to C"] --> T
+    K["Conditions<br/>key mode · tension High/Low"] --> T
+    T["GPT-2-style decoder<br/>~11.5M params, trained from scratch"] --> D["Constrained decoding<br/>+ candidate reranking"]
+    D --> C["Chord sequence<br/>20-class vocabulary"]
+    C --> V["Rule-based voicing<br/>→ MIDI"]
+```
 
 ## Task
 
-- **Input:** a monophonic melody (Hooktheory, transposed to C major / C minor), a key mode, and a tension level (High / Low).
+- **Input:** a monophonic melody from Hooktheory, transposed to C major or C minor, plus a key mode and a tension level (High or Low).
 - **Output:** a chord sequence from a 20-class chord vocabulary, rendered to MIDI with rule-based voicing.
 
 ## Approach
 
 | Part | What it does |
 |---|---|
-| Model | GPT-2-style decoder (about 11.5M parameters) trained **from scratch**; melody tokens, then chord tokens, with loss on chords only |
-| Representation | Bar-index tokens and beat-aligned melody hints; optional long context (8/16/32 bars) |
-| Inference-time constraints | Conflict-constrained decoding (masks chords whose tones clash with strong-beat melody notes) and candidate reranking |
-| Data | Hooktheory (Sheet Sage release), artist-level 8:1:1 split to prevent leakage; Chordonomicon (680K songs) with evaluation-overlap songs removed, used as an external reference model |
+| Model | GPT-2-style decoder (about 11.5M parameters) trained **from scratch**. Melody tokens come first, then chord tokens; the loss is computed on chords only |
+| Representation | Bar-index tokens and beat-aligned melody hints; optional long context (8, 16 or 32 bars) |
+| Inference-time constraints | Conflict-constrained decoding, which masks chords whose tones clash with strong-beat melody notes, and candidate reranking |
+| Data | Hooktheory (Sheet Sage release) with an artist-level 8:1:1 split to prevent leakage. Chordonomicon (680K songs, with songs overlapping the evaluation set removed) is used only as an external reference model |
 
 ## Evaluation suite
 
-Each axis is measured with song-level bootstrap 95% confidence intervals (one song yields several windows, so windows are not independent samples).
+Every axis is reported with song-level bootstrap 95% confidence intervals. One song yields several windows, so windows are not treated as independent samples.
 
 | Axis | Metrics |
 |---|---|
@@ -31,19 +52,32 @@ Each axis is measured with song-level bootstrap 95% confidence intervals (one so
 | Harmonization quality | CHE, CC, CTD, CTnCTR, PCS, MCTD (Yeh et al., 2021) |
 | Conditional diversity | `usable`: distinct progressions per melody that pass a quality band drawn from ground-truth data; Self-BLEU |
 | Song-level structure | `repeat_cons`: same melody → same chords within a song |
-| External plausibility | NLL under a model trained on Chordonomicon, independent of our own rules |
+| External plausibility | NLL under a model trained on Chordonomicon, independent of this project's own rules |
 
-## Key results (validation split)
+## Results (validation split)
 
 | Question | Result |
 |---|---|
-| Can the model give several good answers to one melody? | **4.37 [4.02, 4.72]** usable distinct progressions per melody vs. **0.83 [0.76, 0.90]** for a rule-based baseline (which is deterministic, so at most 1) |
-| Does long-context training give song-level consistency? | 32-bar `repeat_cons` **0.636 [0.545, 0.729]** vs. ground truth **0.635 [0.527, 0.755]**; stitching 8-bar pieces gives 0.362 [0.315, 0.405] |
+| Can the model give several good answers to one melody? | **4.37 [4.02, 4.72]** usable distinct progressions per melody vs. **0.83 [0.76, 0.90]** for a rule-based baseline (deterministic, so at most 1) |
+| Does long-context training give song-level consistency? | 32-bar `repeat_cons` **0.636 [0.545, 0.729]** vs. ground truth **0.635 [0.527, 0.755]**. Stitching 8-bar pieces gives 0.362 [0.315, 0.405] |
 | Does the model follow the tension condition? | Tension gap **0.441** (ground truth 0.488) vs. **0.005** for the rule-based baseline |
 
-**Negative result.** Strong priors crowd out the weak conditioning signal. Large-scale pretraining on chord-only data improved loss but cut melody dependence by about 40%, and longer context lowered it steadily (melody gain 0.444 → 0.285 → 0.218 for 8 → 16 → 32 bars).
+## Analysis
 
-**Evaluation lessons.** Several standard metrics misled us. For example, reference-based BLEU penalizes valid alternative progressions, and a one-sided quality cut let the rule-based baseline beat the ground truth. We replaced them with reference-free and two-sided measures.
+**Conditioning strength vs. learned priors.** When the conditioning signal is weak, strong priors take over. Large-scale pretraining on chord-only data lowered the loss but reduced the model's dependence on the melody by about 40%. Longer context had a similar, steady effect: melody gain fell from 0.444 to 0.285 to 0.218 for 8, 16 and 32 bars. How to keep melody dependence high while keeping the consistency gains from long context is an open question for the next iteration.
+
+**Metric validation.** Several standard metrics turned out to be misleading for this task, so they were tested before being used:
+
+- Reference-based BLEU penalizes valid alternative progressions.
+- A one-sided quality cut let the rule-based baseline outscore the original songs.
+
+Both were replaced with reference-free, two-sided measures.
+
+## Roadmap
+
+- Conflict-penalty training loss
+- Multi-seed runs
+- One-time final evaluation on the held-out test split. The test split is frozen; every number above is from the validation split.
 
 ## Quick start
 
@@ -73,7 +107,7 @@ results/    evaluation outputs (JSON)
 
 ## Data licenses
 
-- Hooktheory data (Sheet Sage release; Donahue et al., ISMIR 2022): CC BY-NC-SA 3.0. Not included in this repository; non-commercial academic use only.
+- Hooktheory data (Sheet Sage release; Donahue et al., ISMIR 2022): CC BY-NC-SA 3.0. Not included in this repository; for non-commercial academic use only.
 - Chordonomicon (Kantarelis et al., 2024, arXiv:2410.22046): CC BY-NC 4.0. Not included.
 
 ## References
@@ -85,4 +119,4 @@ results/    evaluation outputs (JSON)
 
 ## Author
 
-Wonseok Kim, School of Artificial Intelligence, Chonnam National University
+[Wonseok Kim](https://github.com/freeycfreeyc), School of Artificial Intelligence, Chonnam National University
